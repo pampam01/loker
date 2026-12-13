@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fika Kos — Loker Paket</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">Fika Kos</span>
+      </div>
+      <button id="logoutBtn" class="btn-ghost hidden" type="button">Keluar</button>
+    </header>
+
+    <section id="loginCard" class="panel login-panel">
+      <h1 class="title">Masuk ke loker</h1>
+      <form id="loginForm" autocomplete="on">
+        <div class="field">
+          <label for="emailInput">Email</label>
+          <input id="emailInput" type="email" required placeholder="rudi@gmail.com" />
+        </div>
+        <div class="field">
+          <label for="passwordInput">Kata sandi</label>
+          <input id="passwordInput" type="password" required placeholder="••••••••" />
+        </div>
+        <button id="loginSubmitBtn" class="btn-primary" type="submit">Masuk</button>
+        <p id="loginError" class="error-msg" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="dashboardSection" class="hidden">
+      <div id="alarmBanner" class="alert hidden" role="alert">
+        <span class="alert-dot" aria-hidden="true"></span>
+        <span>Terdeteksi guncangan atau pintu dibuka paksa.</span>
+      </div>
+
+      <section class="panel">
+        <div class="panel-top">
+          <div>
+            <p class="eyebrow" id="lockerSlot">Loker</p>
+            <h1 class="owner-name" id="ownerName">-</h1>
+          </div>
+          <span id="statusPill" class="pill">-</span>
+        </div>
+
+        <div class="pin-surface" id="pinSurface">
+          <div class="pin-meta">
+            <span class="label">PIN Pengambilan</span>
+            <button id="copyPinBtn" class="btn-copy hidden" type="button">Salin</button>
+          </div>
+          <div id="pinValue" class="pin-digits is-empty">Belum ada paket</div>
+        </div>
+
+        <dl class="facts">
+          <div class="fact">
+            <dt>Paket</dt>
+            <dd id="paketValue">-</dd>
+          </div>
+          <div class="fact">
+            <dt>Pintu</dt>
+            <dd id="pintuValue">-</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="panel">
+        <h2 class="section-title">Riwayat</h2>
+        <ul id="historyList" class="history">
+          <li class="empty-row">Belum ada aktivitas.</li>
+        </ul>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

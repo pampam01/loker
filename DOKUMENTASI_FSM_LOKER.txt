@@ -1,0 +1,158 @@
+================================================================================
+DOKUMENTASI METODE FINITE STATE MACHINE (FSM) & ARSITEKTUR SISTEM LOKER PINTAR
+================================================================================
+Judul Skripsi : Perancangan Sistem Loker Penerimaan Paket dengan PIN Dinamis
+                Menggunakan Metode Finite State Machine Berbasis IoT pada Fika Kos
+Penulis       : Adrian Azka Widarma (8030230044)
+Institusi     : Universitas Dinamika Bangsa Jambi (2026)
+Firmware      : Loker_ESP32U.ino (ESP32-WROOM-32U)
+
+--------------------------------------------------------------------------------
+1. PEMETAAN LOKER & PENGHUNI
+--------------------------------------------------------------------------------
+- Loker 1 (ATAS)   : akun_01 | Penghuni: Rudy   | PIN Awal (Basis 14): 27D4
+- Loker 2 (TENGAH) : akun_02 | Penghuni: Farhan | PIN Awal (Basis 14): B564
+- Loker 3 (BAWAH)  : akun_03 | Penghuni: Hengky | PIN Awal (Basis 14): 2800
+
+Rumus PIN Awal (4 karakter tetap):
+  K = N x T,  R = K mod 38.416  -> dikonversi ke basis 14 (simbol 0-9, A-D)
+  N = 4 digit terakhir nomor HP, T = tanggal masuk (YYYYMMDD)
+  Ditambah 4 karakter akhir acak dinamis per transaksi = 8 karakter PIN.
+
+--------------------------------------------------------------------------------
+2. KEADAAN (STATE) FINITE STATE MACHINE (5 STATE)
+--------------------------------------------------------------------------------
+1) KOSONG
+   - Loker kosong dan siap menerima paket baru.
+   - Kurir menekan tombol 1/2/3 di keypad -> solenoid buka 10 detik (bisa offline).
+
+2) PENERIMAAN
+   - Proses kurir memasukkan paket setelah loker dibuka dari state KOSONG.
+   - Menunggu relay OFF dan pintu kembali tertutup stabil (1 detik).
+   - Jika HC-SR04 mendeteksi paket (< 10 cm, 3 sampel valid) -> TERISI_TERKUNCI.
+   - Jika tidak ada paket (>= 10 cm) -> kembali ke KOSONG.
+
+3) TERISI_TERKUNCI
+   - Paket terkonfirmasi tersimpan di dalam & pintu tertutup.
+   - Penghuni memasukkan PIN 8 karakter (0-9, A-D) + '#' -> dikirim ke Firebase.
+   - Jika Web memvalidasi PIN benar, Web mengubah lock 1 -> 0 -> AKSES_SAH.
+   - Deteksi GANGGUAN aktif di state ini (pintu terbuka tanpa sesi sah atau
+     guncangan MPU6050 >= 0.65g setelah 2 detik pintu terkunci).
+
+4) AKSES_SAH
+   - Solenoid terbuka 10 detik untuk pengambilan paket oleh penghuni.
+   - Verifikasi 3 syarat penyelesaian transaksi:
+     (a) Berada dalam sesi AKSES_SAH,
+     (b) Paket terdeteksi keluar (jarak >= 10 cm / paket == 0),
+     (c) Pintu kembali tertutup stabil.
+   - Jika ketiga syarat terpenuhi -> KOSONG (transaksi selesai).
+   - Jika pintu ditutup tetapi paket masih di dalam -> kembali TERISI_TERKUNCI.
+
+5) GANGGUAN
+   - Terpicu saat TERISI_TERKUNCI mengalami pembukaan paksa atau guncangan.
+   - Informasi paket/transaksi TIDAK dihapus; LCD menampilkan "ERR: GANGGUAN !".
+   - Status dikirim ke Firebase (fsm="GANGGUAN", gangguan=1).
+   - Pulih jika pemilik membuka secara sah (-> AKSES_SAH) atau jika pintu sudah
+     tertutup stabil & tidak ada guncangan selama >= 5 detik (-> TERISI_TERKUNCI
+     atau KOSONG sesuai kondisi paket).
+
+--------------------------------------------------------------------------------
+3. TABEL TRANSISI FSM
+--------------------------------------------------------------------------------
+State Awal       | Event / Kondisi (Guard)                      | State Akhir
+-----------------+----------------------------------------------+----------------
+BOOT             | Sensor valid & paket == 0                    | KOSONG
+BOOT             | Sensor valid & paket == 1                    | TERISI_TERKUNCI
+KOSONG           | Tekan 1/2/3 (kurir buka 10s)                 | PENERIMAAN
+KOSONG           | Web lock 1 -> 0 (pemilik buka)               | AKSES_SAH
+PENERIMAAN       | Relay OFF + pintu tertutup + paket == 1      | TERISI_TERKUNCI
+PENERIMAAN       | Relay OFF + pintu tertutup + paket == 0      | KOSONG
+TERISI_TERKUNCI  | PIN 8 char valid -> Web lock 1 -> 0          | AKSES_SAH
+TERISI_TERKUNCI  | Pintu terbuka tanpa sesi sah                 | GANGGUAN
+TERISI_TERKUNCI  | Guncangan MPU6050 (>= 0.09g, >2s dr kunci)   | GANGGUAN
+AKSES_SAH        | Relay OFF + pintu tertutup + paket == 0      | KOSONG
+AKSES_SAH        | Relay OFF + pintu tertutup + paket == 1      | TERISI_TERKUNCI
+GANGGUAN         | Web lock 1 -> 0 (akses sah pemilik)          | AKSES_SAH
+GANGGUAN         | Pintu tertutup + aman >= 5 detik             | TERISI_TERKUNCI / KOSONG
+
+--------------------------------------------------------------------------------
+4. DIAGRAM ALUR (ASCII FLOWCHART)
+--------------------------------------------------------------------------------
+
+                         [ MULAI / BOOT ESP32 ]
+                                   |
+                                   v
+                      < Baca Sensor Awal Valid? >
+                        /                    \
+             paket == 0                       paket == 1
+                /                                  \
+               v                                    v
+      +------------------+                +--------------------+
+      |   1. KOSONG      |                | 3. TERISI_TERKUNCI |<-------+
+      +------------------+                +--------------------+        |
+        |              ^                    |       |         ^         |
+  Tekan 1/2/3          |                    |       |         |         |
+  (Kurir 10s)          |        PIN Valid   |       | Pintu   | Paket   |
+        |              |        lock 1->0   |       | Buka /  | Masih   |
+        v              |                    |       | Shock   | Di Dlm  |
+      +------------------+                  |       | MPU6050 |         |
+      |  2. PENERIMAAN   |                  v       v         |         |
+      +------------------+    +---------------+   +----------------+    |
+        |              |      | 4. AKSES_SAH  |   |  5. GANGGUAN   |    |
+   Pintu Tutup    Pintu Tutup +---------------+   +----------------+    |
+   paket == 0     paket == 1     |        |          |         |        |
+        |              |    paket==0  paket==1   lock 1->0  Aman >=5s   |
+        |              |    & Tutup   & Tutup        |         |        |
+        +-----> KOSONG |         |        +----------+---------+--------+
+                       +---------+------------------>+
+                                 |
+                                 v
+                       [ TRANSAKSI SELESAI -> KOSONG ]
+
+--------------------------------------------------------------------------------
+5. PEMETAAN PIN HARDWARE (ESP32-WROOM-32U)
+--------------------------------------------------------------------------------
+- Relay (Aktif LOW) : ATAS=GPIO32, TENGAH=GPIO33, BAWAH=GPIO23
+- Magnet Pintu      : ATAS=GPIO14, TENGAH=GPIO19, BAWAH=GPIO13 (ke GND)
+- HC-SR04           : TRIG Gabungan=GPIO26 | ECHO: ATAS=25, TENGAH=27, BAWAH=34
+- I2C (LCD & MPU)   : SDA=GPIO21, SCL=GPIO22 (LCD 0x27, MPU6050 0x68)
+- Keypad 4x4        : R1-R4=15,2,0,4 | C1-C4=16,17,5,18
+================================================================================
+
+--------------------------------------------------------------------------------
+6. SISTEM DETEKSI GUNCANGAN MPU6050 (BERBASIS STATE FSM)
+--------------------------------------------------------------------------------
+- Pembacaan I2C (0x68, SDA=21, SCL=22) tiap 100 ms:
+  Accel (ax, ay, az) dalam g | Gyro (gx, gy, gz) dalam deg/s.
+- Rumus total gaya & delta guncangan:
+  totalG = sqrt(ax^2 + ay^2 + az^2)   [kondisi diam ~ 1.00 g]
+  deltaG = |totalG - 1.0|
+- Ambang guncangan: MPU_SHOCK_G = 0.09 g (aman < 0.09 g; >= 0.09 g gangguan).
+- Aturan berbasis state FSM (mencegah alarm palsu):
+  * Saat KOSONG, PENERIMAAN, AKSES_SAH -> getaran tutup/buka pintu diabaikan.
+  * Saat TERISI_TERKUNCI (> 2 detik setelah pintu ditutup) -> jika deltaG >= 0.09 g,
+    loker masuk ke state GANGGUAN.
+- Dampak & Pemulihan:
+  * Transaksi/paket tidak dihapus; LCD tampil "ERR: GANGGUAN !"; Firebase
+    menerima fsm="GANGGUAN" dan gangguan=1.
+  * Pulih otomatis ke TERISI_TERKUNCI setelah pintu tertutup stabil dan aman
+    tanpa guncangan selama >= 5 detik (GANGGUAN_RECOVER_MS = 5000 ms), atau ke
+    AKSES_SAH jika pemilik membuka lewat Web (lock 1 -> 0).
+================================================================================
+
+--------------------------------------------------------------------------------
+7. AKUN LOGIN FIREBASE AUTHENTICATION (WEB & ESP32)
+--------------------------------------------------------------------------------
+Login Web SmartLocker V3 menggunakan Firebase Authentication (Email/Password),
+bukan password plaintext di database JSON. Buat 4 user di menu
+Firebase Console -> Authentication -> Users -> Add user (sandi bebas min 6 char):
+
+1) Rudy   (akun_01 / ATAS)   : rudi@gmail.com   / rudi123   -> salin UID ke UID_RUDY
+2) Farhan (akun_02 / TENGAH) : farhan@gmail.com / farhan123 -> salin UID ke UID_FARHAN
+3) Hengky (akun_03 / BAWAH)  : hengky@gmail.com / hengki123 -> salin UID ke UID_HENGKY
+4) ESP32  (perangkat)        : esp32@gmail.com  / (sandi device) -> salin UID ke UID_ESP32
+                                                                     dan isi ke Secrets.h
+
+- Penghuni login di Web dengan Email + Kata Sandi akun masing-masing di atas.
+- Setelah login, penghuni hanya melihat lokernya sendiri dan PIN 8 karakter aktif.
+================================================================================

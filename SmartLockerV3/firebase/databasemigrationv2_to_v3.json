@@ -1,0 +1,70 @@
+{
+  "schema_version": 3,
+  "akun_01": {
+    "nama": "Rudy",
+    "email": "rudi@gmail.com",
+    "uid": "82UlbShPhtY8tjtvcs6n0RPlVoo2",
+    "pin_prefix": "27D4",
+    "keadaan": {
+      "fsm": "TERISI_TERKUNCI",
+      "gangguan": 0,
+      "loker": "tertutup",
+      "paket": 1,
+      "kode_random": "4D1C68C2",
+      "transaction_id": "tx_akun_01_1",
+      "active_tx_id": "tx_akun_01_1",
+      "version": 1,
+      "event_id": 1,
+      "ack": {
+        "request_id": 0,
+        "result": "MIGRATED",
+        "event_id": 0
+      }
+    }
+  },
+  "akun_02": {
+    "nama": "Farhan",
+    "email": "farhan@gmail.com",
+    "uid": "JQIMMubtorUMfIYq0pSwFeWnmnH3",
+    "pin_prefix": "B564",
+    "keadaan": {
+      "fsm": "KOSONG",
+      "gangguan": 0,
+      "loker": "tertutup",
+      "paket": 0,
+      "kode_random": "",
+      "transaction_id": "",
+      "active_tx_id": "",
+      "version": 1,
+      "event_id": 1,
+      "ack": {
+        "request_id": 0,
+        "result": "MIGRATED",
+        "event_id": 0
+      }
+    }
+  },
+  "akun_03": {
+    "nama": "Hengky",
+    "email": "hengky@gmail.com",
+    "uid": "rTySj8hPFbfaiCOto7UWCCGUAPB2",
+    "pin_prefix": "2800",
+    "keadaan": {
+      "fsm": "KOSONG",
+      "gangguan": 0,
+      "loker": "tertutup",
+      "paket": 0,
+      "kode_random": "",
+      "transaction_id": "",
+      "active_tx_id": "",
+      "version": 1,
+      "event_id": 1,
+      "ack": {
+        "request_id": 0,
+        "result": "MIGRATED",
+        "event_id": 0
+      }
+    }
+  },
+  "riwayat": {}
+}

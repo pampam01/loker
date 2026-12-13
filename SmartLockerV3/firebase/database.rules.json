@@ -1,0 +1,65 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "$akun": {
+      ".read": "auth != null && (($akun === 'akun_01' && auth.uid === '82UlbShPhtY8tjtvcs6n0RPlVoo2') || ($akun === 'akun_02' && auth.uid === 'JQIMMubtorUMfIYq0pSwFeWnmnH3') || ($akun === 'akun_03' && auth.uid === 'rTySj8hPFbfaiCOto7UWCCGUAPB2'))",
+
+      "keadaan": {
+        "kode_random": {
+          ".read": "auth != null && auth.uid === 'gFcVgEPGQaXEaOU7MV8cQjWOm3I3' && ($akun === 'akun_01' || $akun === 'akun_02' || $akun === 'akun_03')",
+          ".write": "auth != null && auth.uid === 'gFcVgEPGQaXEaOU7MV8cQjWOm3I3' && ($akun === 'akun_01' || $akun === 'akun_02' || $akun === 'akun_03') && newData.exists()",
+          ".validate": "newData.isString() && (newData.val() === '' || newData.val().matches(/^[0-9A-D]{8}$/))"
+        },
+        "transaction_id": {
+          ".read": "auth != null && auth.uid === 'gFcVgEPGQaXEaOU7MV8cQjWOm3I3' && ($akun === 'akun_01' || $akun === 'akun_02' || $akun === 'akun_03')",
+          ".write": "auth != null && auth.uid === 'gFcVgEPGQaXEaOU7MV8cQjWOm3I3' && ($akun === 'akun_01' || $akun === 'akun_02' || $akun === 'akun_03') && newData.exists()",
+          ".validate": "newData.isString() && newData.val().length <= 31"
+        },
+        "active_tx_id": {
+          ".write": "auth != null && auth.uid === 'gFcVgEPGQaXEaOU7MV8cQjWOm3I3' && ($akun === 'akun_01' || $akun === 'akun_02' || $akun === 'akun_03') && newData.exists()",
+          ".validate": "newData.isString() && newData.val().length <= 31"
+        },
+        "paket": {
+          ".write": "auth != null && auth.uid === 'gFcVgEPGQaXEaOU7MV8cQjWOm3I3' && ($akun === 'akun_01' || $akun === 'akun_02' || $akun === 'akun_03') && newData.exists()",
+          ".validate": "newData.isNumber() && (newData.val() === 0 || newData.val() === 1)"
+        },
+        "loker": {
+          ".write": "auth != null && auth.uid === 'gFcVgEPGQaXEaOU7MV8cQjWOm3I3' && ($akun === 'akun_01' || $akun === 'akun_02' || $akun === 'akun_03') && newData.exists()",
+          ".validate": "newData.val() === 'terbuka' || newData.val() === 'tertutup'"
+        },
+        "fsm": {
+          ".write": "auth != null && auth.uid === 'gFcVgEPGQaXEaOU7MV8cQjWOm3I3' && ($akun === 'akun_01' || $akun === 'akun_02' || $akun === 'akun_03') && newData.exists()",
+          ".validate": "newData.val() === 'RECOVERY' || newData.val() === 'KOSONG' || newData.val() === 'PENERIMAAN' || newData.val() === 'TERISI_TERKUNCI' || newData.val() === 'AKSES_SAH' || newData.val() === 'GANGGUAN'"
+        },
+        "gangguan": {
+          ".write": "auth != null && auth.uid === 'gFcVgEPGQaXEaOU7MV8cQjWOm3I3' && ($akun === 'akun_01' || $akun === 'akun_02' || $akun === 'akun_03') && newData.exists()",
+          ".validate": "newData.isNumber() && (newData.val() === 0 || newData.val() === 1)"
+        },
+        "version": {
+          ".write": "auth != null && auth.uid === 'gFcVgEPGQaXEaOU7MV8cQjWOm3I3' && ($akun === 'akun_01' || $akun === 'akun_02' || $akun === 'akun_03') && newData.exists()",
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "event_id": {
+          ".write": "auth != null && auth.uid === 'gFcVgEPGQaXEaOU7MV8cQjWOm3I3' && ($akun === 'akun_01' || $akun === 'akun_02' || $akun === 'akun_03') && newData.exists()",
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "ack": {
+          ".write": "auth != null && auth.uid === 'gFcVgEPGQaXEaOU7MV8cQjWOm3I3' && ($akun === 'akun_01' || $akun === 'akun_02' || $akun === 'akun_03') && newData.exists()",
+          ".validate": "newData.hasChildren(['request_id', 'result', 'event_id'])"
+        }
+      }
+    },
+
+    "riwayat": {
+      "$akun": {
+        ".read": "auth != null && (($akun === 'akun_01' && auth.uid === '82UlbShPhtY8tjtvcs6n0RPlVoo2') || ($akun === 'akun_02' && auth.uid === 'JQIMMubtorUMfIYq0pSwFeWnmnH3') || ($akun === 'akun_03' && auth.uid === 'rTySj8hPFbfaiCOto7UWCCGUAPB2'))",
+        "$pushId": {
+          ".write": "auth != null && auth.uid === 'gFcVgEPGQaXEaOU7MV8cQjWOm3I3' && ($akun === 'akun_01' || $akun === 'akun_02' || $akun === 'akun_03') && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['type', 'fsm', 'timestamp'])"
+        }
+      }
+    }
+  }
+}

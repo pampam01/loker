@@ -1,13 +1,18 @@
-# Graph Report - loker  (2026-12-13)
+# Graph Report - loker  (2026-12-20)
 
 ## Corpus Check
-- 34 files · ~16,738 words
+- 34 files · ~35,319 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 308 nodes · 451 edges · 21 communities (18 shown, 3 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.81)
+- 313 nodes · 463 edges · 21 communities (18 shown, 3 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 24 edges (avg confidence: 0.81)
 - Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `e9b0067c`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - [[_COMMUNITY_Community 0|Community 0]]
@@ -38,10 +43,10 @@
 4. `keadaan` - 11 edges
 5. `keadaan` - 11 edges
 6. `Context` - 9 edges
-7. `String` - 8 edges
-8. `networkTask()` - 8 edges
-9. `readShared()` - 8 edges
-10. `akun_01` - 6 edges
+7. `readShared()` - 9 edges
+8. `String` - 8 edges
+9. `networkTask()` - 8 edges
+10. `pollKeypad()` - 7 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `sendAck()` --calls--> `ackQueue()`  [INFERRED]
@@ -77,8 +82,8 @@ Cohesion: 0.06
 Nodes (33): .validate, .write, .validate, .write, keadaan, .validate, .write, .validate (+25 more)
 
 ### Community 4 - "Community 4"
-Cohesion: 0.09
-Nodes (17): appSetup(), initWatchdog(), cfg(), app(), controlStackHighWaterMark(), app(), printStatus(), namespace (+9 more)
+Cohesion: 0.10
+Nodes (14): appSetup(), initWatchdog(), cfg(), app(), app(), namespace, namespace, namespace (+6 more)
 
 ### Community 5 - "Community 5"
 Cohesion: 0.15
@@ -89,16 +94,16 @@ Cohesion: 0.19
 Nodes (18): Context, namespace, Result, Sensor, canCourierOpen(), canOwnerRequest(), isLockedOut(), locker() (+10 more)
 
 ### Community 7 - "Community 7"
-Cohesion: 0.20
-Nodes (14): anyRelayActive(), assignNewTxAndPin(), controlTask(), publishAll(), recordEvent(), sendAck(), setRelayGpio(), startRelayPulse() (+6 more)
+Cohesion: 0.16
+Nodes (17): anyRelayActive(), assignNewTxAndPin(), controlStackHighWaterMark(), controlTask(), publishAll(), recordEvent(), sendAck(), setRelayGpio() (+9 more)
 
 ### Community 8 - "Community 8"
 Cohesion: 0.16
 Nodes (13): assert, { computeBase14Prefix, generatePinForAccount, migrateDatabase }, v2, v3, computeBase14Prefix(), crypto, fs, generatePinForAccount() (+5 more)
 
 ### Community 9 - "Community 9"
-Cohesion: 0.30
-Nodes (14): SharedSnapshot, clearEntry(), handleKey(), init(), lcdPrintFixed(), poll(), pollKeypad(), processAcks() (+6 more)
+Cohesion: 0.23
+Nodes (19): SharedSnapshot, buzzerSet(), clearEntry(), fastLcdResync(), handleKey(), init(), lcdPrintFixed(), lcdPulse4() (+11 more)
 
 ### Community 10 - "Community 10"
 Cohesion: 0.21
@@ -137,11 +142,11 @@ Nodes (3): fs, { initializeTestEnvironment, assertFails, assertSucceeds }, path
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `String` connect `Community 5` to `Community 9`, `Community 11`, `Community 6`, `Community 7`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Why does `keadaan` connect `Community 3` to `Community 12`?**
   _High betweenness centrality (0.017) - this node is a cross-community bridge._
-- **Why does `readShared()` connect `Community 9` to `Community 4`, `Community 5`, `Community 7`?**
-  _High betweenness centrality (0.008) - this node is a cross-community bridge._
+- **Why does `readShared()` connect `Community 9` to `Community 5`, `Community 7`?**
+  _High betweenness centrality (0.010) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `controlTask()` (e.g. with `authQueue()` and `inputQueue()`) actually correct?**
   _`controlTask()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `.read`, `.write`, `.read` to the rest of the system?**

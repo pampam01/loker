@@ -104,6 +104,15 @@ static void publishAll(const SharedSnapshot& ss, uint32_t now) {
 static void controlTask(void*) {
   esp_task_wdt_add(nullptr);
   g_storage.initAll(g_ctx);
+  for (uint8_t i = 0; i < 3; ++i) {
+    auto& c = g_ctx[i];
+    if (c.storageOK && c.rec.active &&
+        (!locker::validPin(c.rec.activePin) || !locker::validTxId(c.rec.txId))) {
+      locker::Record next = c.rec;
+      assignNewTxAndPin(i, next);
+      g_storage.save(i, c, next);
+    }
+  }
   uint32_t alarmAt[3] = {};
   uint32_t emptySince[3] = {};
   bool     emptyTracking[3] = {};
@@ -176,21 +185,26 @@ static void controlTask(void*) {
       }
 
       // Evaluasi transisi FSM per loker
-      if (c.state == locker::State::RECOVERY && locker::stableClosed(c, s, now)) {
+      // Fallback 3 detik saat boot agar loker tidak pernah nyangkut di RECOVERY ("BELUM SIAP")
+      if (c.state == locker::State::RECOVERY && (locker::stableClosed(c, s, now) || now >= 3000)) {
+        bool doorShut = (!s.doorValid || s.closed);
         if (c.rec.active) {
           if (!locker::validPin(c.rec.activePin) || !locker::validTxId(c.rec.txId)) {
             locker::Record next = c.rec;
             assignNewTxAndPin(i, next);
             g_storage.save(i, c, next);
           }
-          recordEvent(i, (s.package == 1) ? locker::State::TERISI_TERKUNCI : locker::State::GANGGUAN);
+          recordEvent(i, (s.package == 1 && doorShut) ? locker::State::TERISI_TERKUNCI : locker::State::GANGGUAN);
           if (c.state == locker::State::GANGGUAN) alarmAt[i] = now;
         } else if (s.package == 1) {
           locker::Record next = c.rec;
           next.active = 1;
           next.reserved = 0;
           assignNewTxAndPin(i, next);
-          if (g_storage.save(i, c, next)) recordEvent(i, locker::State::TERISI_TERKUNCI);
+          if (g_storage.save(i, c, next)) {
+            recordEvent(i, doorShut ? locker::State::TERISI_TERKUNCI : locker::State::GANGGUAN);
+            if (c.state == locker::State::GANGGUAN) alarmAt[i] = now;
+          }
         } else if (c.rec.reserved) {
           locker::Record next = c.rec;
           next.reserved = 0;
@@ -211,31 +225,48 @@ static void controlTask(void*) {
         if (g_storage.save(i, c, next)) {
           recordEvent(i, next.active ? locker::State::TERISI_TERKUNCI : locker::State::KOSONG);
         }
-      } else if (c.state == locker::State::AKSES_SAH && !c.relay && locker::stableClosed(c, s, now)) {
+      } else if (c.state == locker::State::AKSES_SAH && !c.relay) {
         emptyTracking[i] = false;
-        // Selesaikan transaksi bila pintu sempat dibuka & loker kosong (termasuk pemulihan paket hilang)
-        bool resolvedEmptyOwner = c.doorSeen && (s.package == 0) && (c.startedFromAlarm || !c.packageSeen);
-        if (locker::pickupComplete(c, s, now) || resolvedEmptyOwner) {
+        bool wasEmptyUnlock = (!c.packageSeen || c.startedFromAlarm);
+        bool doorShutOrInvalid = (!s.doorValid || locker::elapsed(now, s.doorAt, locker::SENSOR_STALE_MS) || s.closed);
+
+        // 1) Jika loker memang sudah kosong waktu dibuka pakai PIN: begitu relay selesai & pintu tertutup,
+        //    langsung pulihkan ke KOSONG tanpa mempersulit (tidak wajib harus buka-tutup pintu lagi).
+        // 2) Jika pengambilan paket normal: tunggu pintu tertutup stabil, lalu kosong -> KOSONG, masih isi -> TERISI_TERKUNCI.
+        if (wasEmptyUnlock && doorShutOrInvalid && s.package != 1) {
           locker::Record next = c.rec;
           next.active = 0;
           next.reserved = 0;
-          memcpy(next.usedPin, c.authPin, sizeof(next.usedPin));
-          memcpy(next.usedTxId, next.txId, sizeof(next.usedTxId));
+          if (locker::validPin(c.authPin)) memcpy(next.usedPin, c.authPin, sizeof(next.usedPin));
+          if (locker::validTxId(next.txId)) memcpy(next.usedTxId, next.txId, sizeof(next.usedTxId));
           memset(next.txId, 0, sizeof(next.txId));
           memset(next.activePin, 0, sizeof(next.activePin));
           if (g_storage.save(i, c, next)) {
             recordEvent(i, locker::State::KOSONG);
-            Serial.printf("[TX] L%u transaksi selesai terverifikasi\n", i + 1);
+            Serial.printf("[TX] L%u loker kosong dipulihkan lewat PIN pemilik\n", i + 1);
           }
-        } else if (s.package == 1) {
-          // Pintu ditutup tetapi paket masih ada -> kembali TERISI_TERKUNCI (PIN tetap aktif!)
-          recordEvent(i, locker::State::TERISI_TERKUNCI);
-        } else {
-          recordEvent(i, locker::State::GANGGUAN);
-          alarmAt[i] = now;
+          c.startedFromAlarm = false;
+          memset(c.authPin, 0, sizeof(c.authPin));
+        } else if (locker::stableClosed(c, s, now)) {
+          if (locker::pickupComplete(c, s, now) || s.package == 0) {
+            locker::Record next = c.rec;
+            next.active = 0;
+            next.reserved = 0;
+            if (locker::validPin(c.authPin)) memcpy(next.usedPin, c.authPin, sizeof(next.usedPin));
+            if (locker::validTxId(next.txId)) memcpy(next.usedTxId, next.txId, sizeof(next.usedTxId));
+            memset(next.txId, 0, sizeof(next.txId));
+            memset(next.activePin, 0, sizeof(next.activePin));
+            if (g_storage.save(i, c, next)) {
+              recordEvent(i, locker::State::KOSONG);
+              Serial.printf("[TX] L%u transaksi selesai terverifikasi\n", i + 1);
+            }
+          } else {
+            // Pintu ditutup tetapi paket masih ada -> kembali TERISI_TERKUNCI (PIN tetap aktif!)
+            recordEvent(i, locker::State::TERISI_TERKUNCI);
+          }
+          c.startedFromAlarm = false;
+          memset(c.authPin, 0, sizeof(c.authPin));
         }
-        c.startedFromAlarm = false;
-        memset(c.authPin, 0, sizeof(c.authPin));
       } else if (c.state == locker::State::TERISI_TERKUNCI) {
         bool unauthorizedDoor = s.doorValid && !locker::elapsed(now, s.doorAt, locker::SENSOR_STALE_MS) && !s.closed;
         bool shockTrigger = recentShock && locker::elapsed(now, c.closeAt, locker::SHOCK_GRACE_MS);

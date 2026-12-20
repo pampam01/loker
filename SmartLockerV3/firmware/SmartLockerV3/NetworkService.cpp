@@ -256,9 +256,10 @@ static void networkTask(void*) {
       continue;
     }
 
-    SharedSnapshot ss = readShared();
     for (uint8_t i = 0; i < 3; ++i) {
       esp_task_wdt_reset();
+      SharedSnapshot ss = readShared();
+      now = millis();
       const auto& v = ss.view[i];
       if (!v.known) continue;
 

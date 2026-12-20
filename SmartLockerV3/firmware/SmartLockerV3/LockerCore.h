@@ -5,11 +5,11 @@
 namespace locker {
 
 constexpr uint32_t OPEN_MS          = 10000; // Durasi buka solenoid (10 detik)
-constexpr uint32_t THERMAL_COOL_MS  = 5000;  // Jeda termal solenoid antar pulsa
+constexpr uint32_t THERMAL_COOL_MS  = 1000;  // Jeda aman 1 detik antar pulsa solenoid
 constexpr uint32_t LOCKOUT_MS       = 60000; // Jeda lockout setelah 5x PIN salah
 constexpr uint32_t SETTLE_MS        = 1000;  // Stabilisasi sensor setelah pintu tertutup
 constexpr uint32_t SHOCK_GRACE_MS   = 2000;  // Abaikan getaran tutup pintu selama 2 detik
-constexpr uint32_t AUTH_TIMEOUT_MS  = 15000; // Batas tunggu respon jaringan verifikasi PIN
+constexpr uint32_t AUTH_TIMEOUT_MS  = 6000;  // Batas tunggu fallback jaringan verifikasi PIN
 constexpr uint32_t SENSOR_STALE_MS  = 1500;  // Batas kesegaran pembacaan sensor
 constexpr uint32_t RECORD_MAGIC     = 0x4C4B5634; // "LKV4" (V3 dengan activePin di NVS)
 
@@ -200,7 +200,7 @@ struct DistanceFilter {
       count = 0;
       return;
     }
-    int8_t next = (cm < enterCm) ? 1 : ((cm >= leaveCm) ? 0 : value);
+    int8_t next = (cm < enterCm) ? 1 : ((cm >= leaveCm) ? 0 : (value >= 0 ? value : 0));
     if (next < 0) {
       value = -1;
       candidate = -1;
@@ -262,14 +262,12 @@ inline Result canCourierOpen(const Context& c, const Sensor& s, uint32_t now) {
 }
 
 // Pemilik boleh mengajukan verifikasi PIN pada state TERISI_TERKUNCI atau GANGGUAN
-inline Result canOwnerRequest(const Context& c, const Sensor& s, uint32_t now) {
+// tanpa terhalang status pintu/sensor jarak agar pemilik sah selalu dapat membuka/memulihkan loker.
+inline Result canOwnerRequest(const Context& c, const Sensor&, uint32_t now) {
   if (!c.storageOK) return Result::STORAGE_ERROR;
   if (c.relay || c.authPending || !thermalReady(c, now)) return Result::BUSY;
   if (!c.rec.active || (c.state != State::TERISI_TERKUNCI && c.state != State::GANGGUAN)) {
     return Result::STATE_REJECTED;
-  }
-  if (!s.doorValid || elapsed(now, s.doorAt, SENSOR_STALE_MS) || !s.closed) {
-    return Result::SENSOR_INVALID;
   }
   if (isLockedOut(c, now)) return Result::LOCKOUT;
   return Result::OK;

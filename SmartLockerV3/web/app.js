@@ -132,7 +132,7 @@ onAuthStateChanged(auth, (user) => {
     paketValue.textContent = paket === 1 ? "Ada paket" : "Kosong";
     pintuValue.textContent = k.loker === "terbuka" ? "Terbuka" : "Tertutup";
 
-    const hasPin = paket === 1 && typeof k.kode_random === "string" && k.kode_random.length === 8;
+    const hasPin = typeof k.kode_random === "string" && k.kode_random.length === 8;
     activePin = hasPin ? k.kode_random : "";
     pinValue.textContent = hasPin ? activePin : "Belum ada paket";
     pinValue.classList.toggle("is-empty", !hasPin);

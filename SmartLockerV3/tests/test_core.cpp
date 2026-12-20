@@ -81,6 +81,13 @@ int main() {
   f.feed(15.0f, 10.0f, 11.0f); CHECK(f.value == 0);
   f.feed(-1.0f, 10.0f, 11.0f); CHECK(f.value == -1);
 
+  // Zona deadband saat boot (value == -1) tidak boleh nyangkut di -1
+  DistanceFilter fBoot;
+  fBoot.feed(10.5f, 10.0f, 11.0f);
+  fBoot.feed(10.5f, 10.0f, 11.0f);
+  fBoot.feed(10.5f, 10.0f, 11.0f);
+  CHECK(fBoot.value == 0);
+
   // 5. Akses kurir offline pada state KOSONG vs penolakan saat sensor invalid/terisi
   uint32_t now = 10000;
   Sensor emptyClosed = makeSensor(0, true, now);
@@ -116,9 +123,10 @@ int main() {
   CHECK(!isLockedOut(ctx, now + 60000));
   ctx.rec.blocked = 0;
 
-  // Pemilik tetap bisa membuka saat state GANGGUAN
+  // Pemilik tetap bisa membuka saat state GANGGUAN atau saat loker kosong/pintu terganggu
   ctx.state = State::GANGGUAN;
   CHECK(canOwnerRequest(ctx, fullClosed, now) == Result::OK);
+  CHECK(canOwnerRequest(ctx, makeSensor(0, false, now), now) == Result::OK);
 
   // 7. Verifikasi 3 syarat penyelesaian transaksi pengambilan
   ctx.state = State::AKSES_SAH;

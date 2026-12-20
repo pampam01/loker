@@ -10,14 +10,25 @@
   <main class="shell">
     <header class="header">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <span class="brand-name">Fika Kos</span>
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+        </span>
+        <div class="brand-text">
+          <span class="brand-name">Fika Kos</span>
+          <span class="brand-sub">Loker Penghuni</span>
+        </div>
       </div>
       <button id="logoutBtn" class="btn-ghost hidden" type="button">Keluar</button>
     </header>
 
     <section id="loginCard" class="panel login-panel">
-      <h1 class="title">Masuk ke loker</h1>
+      <div class="login-head">
+        <p class="eyebrow">Akses Penghuni</p>
+        <h1 class="title">Masuk ke loker</h1>
+      </div>
       <form id="loginForm" autocomplete="on">
         <div class="field">
           <label for="emailInput">Email</label>
@@ -38,7 +49,7 @@
         <span>Terdeteksi guncangan atau pintu dibuka paksa.</span>
       </div>
 
-      <section class="panel">
+      <section class="panel locker-panel">
         <div class="panel-top">
           <div>
             <p class="eyebrow" id="lockerSlot">Loker</p>
@@ -57,18 +68,36 @@
 
         <dl class="facts">
           <div class="fact">
-            <dt>Paket</dt>
+            <dt>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                <path d="m3.3 7 8.7 5 8.7-5" />
+                <path d="M12 22V12" />
+              </svg>
+              Paket
+            </dt>
             <dd id="paketValue">-</dd>
           </div>
           <div class="fact">
-            <dt>Pintu</dt>
+            <dt>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M13 4h3a2 2 0 0 1 2 2v14" />
+                <path d="M2 20h3" />
+                <path d="M13 20h9" />
+                <path d="M10 12v.01" />
+                <path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z" />
+              </svg>
+              Pintu
+            </dt>
             <dd id="pintuValue">-</dd>
           </div>
         </dl>
       </section>
 
-      <section class="panel">
-        <h2 class="section-title">Riwayat</h2>
+      <section class="panel history-panel">
+        <div class="section-head">
+          <h2 class="section-title">Riwayat</h2>
+        </div>
         <ul id="historyList" class="history">
           <li class="empty-row">Belum ada aktivitas.</li>
         </ul>

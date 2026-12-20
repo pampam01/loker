@@ -453,7 +453,8 @@ static void renderLcd() {
     return;
   }
 
-  if (now > 4000) {
+  // Tampilkan error sensor bergantian dengan status loker tiap 2.5 dtk agar layar tidak terkunci di pesan error
+  if (now > 4000 && ((now / 2500) % 2 == 1)) {
     char errDist[4] = {};
     uint8_t ed = 0;
     char errDoor[4] = {};

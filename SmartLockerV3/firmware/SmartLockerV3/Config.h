@@ -33,8 +33,8 @@ constexpr const char* OWNER[3]      = {"Rudy", "Farhan", "Hengky"};
 constexpr const char* PIN_PREFIX[3] = {"27D4", "B564", "2800"};
 
 // Kalibrasi HC-SR04 (< ENTER = ada paket, >= LEAVE = kosong; 3 sampel berturut-turut)
-constexpr float ENTER_CM[3] = {10.0f, 10.0f, 10.0f};
-constexpr float LEAVE_CM[3] = {11.0f, 11.0f, 11.0f};
+constexpr float ENTER_CM[3] = {14.2f, 14.2f, 14.2f};
+constexpr float LEAVE_CM[3] = {15.2f, 15.2f, 15.2f};
 
 // Kalibrasi deteksi guncangan MPU6050 (hanya aktif saat state TERISI_TERKUNCI)
 // Aman < 0.09g; >= 0.09g memicu state GANGGUAN (hasil kalibrasi perangkat).
